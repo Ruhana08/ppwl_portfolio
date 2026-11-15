@@ -2,29 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Post;
 
 class PostController extends Controller
 {
-    
-public function index()
-{
-    $keyword = request('search');
-
-    $perPage = (int) request('per_page', 10);
-
-    if (!in_array($perPage, [5, 10, 25])) {
-        $perPage = 10;
+    public function index()
+    {
+        $posts = Post::orderBy('created_at', 'desc')->paginate(10);
+        return view('post.index', compact('posts'));
     }
-
-    $posts = Post::query()
-        ->when($keyword, function ($query, $keyword) {
-            $query->where('title', 'like', '%' . $keyword . '%');
-        })
-        ->paginate($perPage)
-        ->withQueryString();
-
-    return view('post.index', compact('posts', 'keyword'));
-}
 }

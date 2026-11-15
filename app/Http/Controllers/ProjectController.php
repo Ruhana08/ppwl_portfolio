@@ -2,113 +2,159 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Project;
+use App\Models\Technology;
 use Illuminate\Http\Request;
-use App\Models\Post;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ProjectController extends Controller
 {
+    
     public function index()
     {
-        $projects = Project::orderBy('created_at', 'desc')
-        ->paginate(10);
-        
-
         $keyword = request('search');
+        $status = request('status');
+        $categoryId = request('category_id');
 
         $perPage = (int) request('per_page', 10);
 
+        // Membatasi pilihan data per halaman
         if (!in_array($perPage, [5, 10, 25])) {
             $perPage = 10;
         }
 
-        $posts = Post::query()
+        $projects = Project::with('category')
+            // Filter pencarian nama project
             ->when($keyword, function ($query, $keyword) {
-                $query->where('title', 'like', '%' . $keyword . '%');
+                $query->where('name', 'like', '%' . $keyword . '%');
             })
+
+            // Filter status
+            ->when(in_array($status, ['draft', 'published']), function ($query) use ($status) {
+                $query->where('status', $status);
+            })
+
+            // Filter kategori
+            ->when($categoryId && is_numeric($categoryId), function ($query) use ($categoryId) {
+                $query->where('category_id', $categoryId);
+            })
+
+            ->latest()
             ->paginate($perPage)
             ->withQueryString();
 
+        $categories = Category::orderBy('name')->get();
+
         return view('projects.index', compact(
             'projects',
-            'posts',
+            'categories',
             'keyword'
         ));
     }
 
+
     public function create()
     {
-        return view('projects.create');
+        return view('posts.projects.create', [
+            'categories' => Category::all(),
+            'technologies' => Technology::all(),
+        ]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'title' => 'required|min:5',
-            'description' => 'required|min:10',
-            'content' => 'required|min:10',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        $validated = $request->validate([
+            'name' => 'required|max:255|unique:projects,name',
+            'category_id' => 'required|exists:categories,id',
+            'short_description' => 'nullable|max:255',
+            'description' => 'nullable',
+            'status' => 'required|in:draft,published',
+            'project_url' => 'nullable|url|max:255',
+            'repository_url' => 'nullable|url|max:255',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:min_width=400,min_height=300',
+            'technologies' => 'nullable|array',
+            'technologies.*' => 'exists:technologies,id',
         ]);
 
-        $data = $request->only([
-            'title',
-            'description',
-            'content',
-        ]);
+        $validated['slug'] = Str::slug($validated['name']);
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('projects', 'public');
+        if ($request->hasFile('thumbnail')) {
+            $validated['thumbnail'] = $request->file('thumbnail')
+                ->store('projects/thumbnails', 'public');
         }
 
-        Project::create($data);
+        $technologyIds = $validated['technologies'] ?? [];
+        unset($validated['technologies']);
 
-        return redirect()
-        ->route('projects.index')
-        ->with('success', 'Project berhasil ditambahkan.');
+        $project = Project::create($validated);
+        $project->technologies()->attach($technologyIds);
+
+        return redirect()->route('post.projects.create')
+            ->with('success', 'Project berhasil ditambahkan.');
     }
 
     public function show(Project $project)
     {
+        $project->load(['images', 'category', 'technologies']);
+
         return view('projects.show', compact('project'));
     }
 
-    public function edit(string $id)
+    public function edit(Project $project)
     {
-        $project = Project::findOrFail($id);
+        $project->load('technologies');
+        $categories = Category::all();
+        $technologies = Technology::all();
 
-        return view('projects.edit', compact('project'));
+        return view('projects.edit', compact('project', 'categories', 'technologies'));
     }
 
-    public function update(Request $request, string $id)
+    public function update(Request $request, Project $project)
     {
-        $validatedData = $request->validate([
-            'title' => 'required|min:5',
-            'description' => 'required|min:10',
-            'content' => 'required|min:10',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        $validated = $request->validate([
+            'name' => 'required|max:255|unique:projects,name,' . $project->id,
+            'category_id' => 'required|exists:categories,id',
+            'short_description' => 'nullable|max:255',
+            'description' => 'nullable',
+            'status' => 'required|in:draft,published',
+            'project_url' => 'nullable|url|max:255',
+            'repository_url' => 'nullable|url|max:255',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:min_width=400,min_height=300',
+            'technologies' => 'nullable|array',
+            'technologies.*' => 'exists:technologies,id',
         ]);
 
-        $project = Project::findOrFail($id);
+        $validated['slug'] = Str::slug($validated['name']);
 
-        if ($request->hasFile('image')) {
-            $validatedData['image'] = $request->file('image')->store('projects', 'public');
+        if ($request->hasFile('thumbnail')) {
+            if ($project->thumbnail) {
+                Storage::disk('public')->delete($project->thumbnail);
+            }
+            $validated['thumbnail'] = $request->file('thumbnail')
+                ->store('projects/thumbnails', 'public');
         }
 
-        $project->update($validatedData);
+        $technologyIds = $validated['technologies'] ?? [];
+        unset($validated['technologies']);
 
-        return redirect()
-            ->route('projects.index')
-            ->with('success', 'Project berhasil diperbarui.');
+        $project->update($validated);
+        $project->technologies()->sync($technologyIds);
+
+        return redirect()->route('post.projects.index')->with('success', 'Project berhasil diperbarui.');
     }
 
-    public function destroy(string $id)
+    public function destroy(Project $project)
     {
-        $project = Project::findOrFail($id);
-
+        if ($project->thumbnail) {
+            Storage::disk('public')->delete($project->thumbnail);
+        }
+        foreach ($project->images as $image) {
+            Storage::disk('public')->delete($image->image);
+        }
         $project->delete();
 
-        return redirect()
-            ->route('projects.index')
-            ->with('success', 'Project berhasil dihapus.');
+        return redirect()->route('post.projects.index')->with('success', 'Project dihapus.');
     }
 }

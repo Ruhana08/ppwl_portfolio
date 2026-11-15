@@ -28,9 +28,10 @@
             @endisset
 
             <!-- Page Content -->
-            <main>
-                {{ $slot }}
-            </main>
+            <main class="pt-16">
+                {{ $slot ?? '' }}
+                @yield('content')
+           
         </div>
     </body>
 </html>
