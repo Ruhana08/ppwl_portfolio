@@ -66,6 +66,8 @@
     .stat-orange { color: #d97706; }
     .stat-teal { color: #0f766e; }
     .stat-purple { color: #7c3aed; }
+    .queue-failed { color: #dc2626; font-weight: 600; }
+    .queue-ok { font-weight: 600; }
 
     .dashboard-table-card {
         background: #ffffff;
@@ -332,40 +334,48 @@
         </div>
 
     </div>
-    {{-- Cache Status --}}
+        {{-- Cache Status --}}
     <div class="dashboard-table-card" style="margin-top: 24px;">
 
-        <h2 class="dashboard-table-title">
-            Cache Status Experiences & Educations
-        </h2>
+        <h2 class="dashboard-table-title">Status Cache Portfolio</h2>
 
         <div style="margin-bottom: 20px;">
-            <p style="margin-bottom: 10px;">
-                <strong>Cache Experiences:</strong>
-                @if ($cacheExperiences)
-                    <span style="color: #059669; font-weight: 600;">Aktif</span>
-                @else
-                    <span style="color: #dc2626; font-weight: 600;">Tidak Aktif</span>
-                @endif
-            </p>
-
-            <p>
-                <strong>Cache Educations:</strong>
-                @if ($cacheEducations)
-                    <span style="color: #059669; font-weight: 600;">Aktif</span>
-                @else
-                    <span style="color: #dc2626; font-weight: 600;">Tidak Aktif</span>
-                @endif
-            </p>
+            @foreach ($cacheStatus as $key => $item)
+                <p style="margin-bottom: 8px;">
+                    <strong>{{ $item['label'] }}</strong>
+                    <code style="color: #6b7280;">({{ $key }})</code>:
+                    @if ($item['active'])
+                        <span style="color: #059669; font-weight: 600;">Tersimpan</span>
+                    @else
+                        <span style="color: #6b7280; font-weight: 600;">Kosong</span>
+                    @endif
+                </p>
+            @endforeach
         </div>
 
         <form action="{{ route('dashboard.clear-cache') }}" method="POST">
             @csrf
             <button type="submit" class="dashboard-edit-button"
                 style="border: none; cursor: pointer; padding: 10px 16px;">
-                Clear Cache
+                Bersihkan Cache
             </button>
         </form>
+
+    </div>
+
+    {{-- Queue Status --}}
+    <div class="dashboard-table-card" style="margin-top: 24px;">
+
+        <h2 class="dashboard-table-title">Status Queue</h2>
+
+        <p style="margin-bottom: 8px;">
+            <strong>Job pending:</strong>
+            <span style="font-weight: 600;">{{ $pendingJobs }}</span>
+        </p>
+        <p>
+            <strong>Job gagal (failed):</strong>
+            <span class="{{ $failedJobs > 0 ? 'queue-failed' : 'queue-ok' }}">{{ $failedJobs }}</span>
+        </p>
 
     </div>
 

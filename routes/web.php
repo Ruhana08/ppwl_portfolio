@@ -10,7 +10,6 @@ use App\Http\Controllers\SkillController;
 use App\Http\Controllers\ContactController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ContactAdminController;
-use Illuminate\Support\Facades\Cache;
 
 // Route Publik (Slide 29, 63, 93)
 Route::get('/', [PortfolioController::class, 'home'])->name('home');
@@ -32,10 +31,10 @@ Route::prefix('post')->name('post.')->middleware('auth')->group(function () {
     Route::delete('/projects/{project}/gallery/{image}', [ProjectGalleryController::class, 'destroy'])->name('projects.gallery.destroy');
 
     Route::get('/contacts', [ContactAdminController::class, 'index'])
-    ->name('contacts.index');
+        ->name('contacts.index');
 
     Route::get('/contacts/{contact}', [ContactAdminController::class, 'show'])
-    ->name('contacts.show');
+        ->name('contacts.show');
 });
 
 // Route Middleware Custom Admin (Slide 32)
@@ -46,20 +45,15 @@ Route::get('/admin', function () {
 // Route Breeze Profile & Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::post('/dashboard/clear-cache', function () {
-    Cache::forget('home_experiences');
-    Cache::forget('home_educations');
-
-    return redirect()->route('dashboard')
-        ->with('success', 'Cache Experiences dan Educations berhasil dihapus.');
-})->middleware(['auth', 'verified'])->name('dashboard.clear-cache');
+Route::post('/dashboard/clear-cache', [DashboardController::class, 'clearCache'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard.clear-cache');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-
 
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
 

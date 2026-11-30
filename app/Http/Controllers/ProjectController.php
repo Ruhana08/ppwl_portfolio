@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Project;
 use App\Models\Technology;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -91,6 +92,8 @@ class ProjectController extends Controller
         $project = Project::create($validated);
         $project->technologies()->attach($technologyIds);
 
+        Cache::forget('portfolio.featured');
+
         return redirect()->route('post.projects.index')
             ->with('success', 'Project berhasil ditambahkan.');
     }
@@ -135,6 +138,8 @@ class ProjectController extends Controller
         $project->update($validated);
         $project->technologies()->sync($technologyIds);
 
+        Cache::forget('portfolio.featured');
+
         return redirect()->route('post.projects.index')->with('success', 'Project berhasil diperbarui.');
     }
 
@@ -147,6 +152,8 @@ class ProjectController extends Controller
             Storage::disk('public')->delete($image->image);
         }
         $project->delete();
+
+        Cache::forget('portfolio.featured');
 
         return redirect()->route('post.projects.index')->with('success', 'Project dihapus.');
     }

@@ -5,13 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Project;
 use Illuminate\Http\Request;
+use App\Models\Education;
+use App\Models\Experience;
+use App\Models\Skill;
+use Illuminate\Support\Facades\Cache;
 
 class PortfolioController extends Controller
 {
     public function home()
     {
-        $projects = \Illuminate\Support\Facades\Cache::remember(
-            'home_projects',
+        $projects = Cache::remember(
+            'portfolio.featured',
             600,
             fn () => Project::with(['category', 'technologies'])
                 ->where('status', 'published')
@@ -20,29 +24,27 @@ class PortfolioController extends Controller
                 ->get()
         );
 
-        $skills = \Illuminate\Support\Facades\Cache::remember(
-            'home_skills',
+        $skills = Cache::remember(
+            'portfolio.skills',
             600,
-            fn () => \App\Models\Skill::with('category')
-                ->latest()
-                ->get()
+            fn () => Skill::with('category')->latest()->get()
         );
 
-        $experiences = \Illuminate\Support\Facades\Cache::remember(
-            'home_experiences',
+        $experiences = Cache::remember(
+            'portfolio.experiences',
             600,
-            fn () => \App\Models\Experience::latest('start_date')->get()
+            fn () => Experience::latest('start_date')->get()
         );
 
-        $educations = \Illuminate\Support\Facades\Cache::remember(
-            'home_educations',
+        $educations = Cache::remember(
+            'portfolio.educations',
             600,
-            fn () => \App\Models\Education::latest('start_date')->get()
+            fn () => Education::latest('start_date')->get()
         );
 
         return view('home', compact('projects', 'skills', 'experiences', 'educations'));
     }
-    
+
     public function projects(Request $request)
     {
         $query = Project::with('category', 'technologies')
@@ -76,7 +78,8 @@ class PortfolioController extends Controller
 
         $projects = $query->paginate(9)->withQueryString();
 
-        $categories = Category::orderBy('name')->get();
+        $categories = Cache::remember('portfolio.categories', 3600, fn () =>
+            Category::orderBy('name')->get());
         $technologies = \App\Models\Technology::orderBy('name')->get();
 
         return view('projects', compact(

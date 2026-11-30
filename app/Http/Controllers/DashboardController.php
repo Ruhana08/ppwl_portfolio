@@ -9,9 +9,29 @@ use App\Models\Skill;
 use App\Models\Technology;
 use App\Models\Contact;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    // Semua key cache portfolio (satu sumber untuk widget dan tombol bersihkan).
+    public const CACHE_KEYS = [
+        'portfolio.featured' => 'Projects (Home)',
+        'portfolio.skills' => 'Skills',
+        'portfolio.categories' => 'Categories',
+        'portfolio.experiences' => 'Experiences',
+        'portfolio.educations' => 'Educations',
+    ];
+
+    public function clearCache()
+    {
+        foreach (array_keys(self::CACHE_KEYS) as $key) {
+            Cache::forget($key);
+        }
+
+        return redirect()->route('dashboard')
+            ->with('success', 'Cache portfolio berhasil dibersihkan.');
+    }
+
     public function index()
     {
         return view('posts.dashboard', [
@@ -24,7 +44,6 @@ class DashboardController extends Controller
                 ->orderByDesc('skills_count')
                 ->with('skills')
                 ->get(),
-            // Dukungan variabel ringkasan untuk kartu modul
             'totalCategories' => Category::count(),
             'totalTechnologies' => Technology::count(),
             'totalSkills' => Skill::count(),
@@ -35,8 +54,10 @@ class DashboardController extends Controller
             'totalMessages' => Contact::count(),
             'unreadMessages' => Contact::where('is_read', false)->count(),
 
-'cacheExperiences' => Cache::has('home_experiences'),
-'cacheEducations' => Cache::has('home_educations'),
+            'cacheStatus' => collect(self::CACHE_KEYS)
+                ->mapWithKeys(fn ($label, $key) => [$key => ['label' => $label, 'active' => Cache::has($key)]]),
+            'pendingJobs' => DB::table('jobs')->count(),
+            'failedJobs' => DB::table('failed_jobs')->count(),
         ]);
     }
 }
