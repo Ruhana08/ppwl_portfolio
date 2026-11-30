@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('content')
@@ -19,7 +18,7 @@
 
     .dashboard-grid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 18px;
         margin-bottom: 24px;
     }
@@ -246,6 +245,20 @@
             </div>
         </div>
 
+        <div class="dashboard-card">
+            <div class="dashboard-card-label">Total Messages</div>
+            <div class="dashboard-card-value stat-teal">
+                {{ $totalMessages }}
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="dashboard-card-label">Unread Messages</div>
+            <div class="dashboard-card-value stat-orange">
+                {{ $unreadMessages }}
+            </div>
+        </div>
+
     </div>
 
 
@@ -317,6 +330,42 @@
 
             </table>
         </div>
+
+    </div>
+    {{-- Cache Status --}}
+    <div class="dashboard-table-card" style="margin-top: 24px;">
+
+        <h2 class="dashboard-table-title">
+            Cache Status Experiences & Educations
+        </h2>
+
+        <div style="margin-bottom: 20px;">
+            <p style="margin-bottom: 10px;">
+                <strong>Cache Experiences:</strong>
+                @if ($cacheExperiences)
+                    <span style="color: #059669; font-weight: 600;">Aktif</span>
+                @else
+                    <span style="color: #dc2626; font-weight: 600;">Tidak Aktif</span>
+                @endif
+            </p>
+
+            <p>
+                <strong>Cache Educations:</strong>
+                @if ($cacheEducations)
+                    <span style="color: #059669; font-weight: 600;">Aktif</span>
+                @else
+                    <span style="color: #dc2626; font-weight: 600;">Tidak Aktif</span>
+                @endif
+            </p>
+        </div>
+
+        <form action="{{ route('dashboard.clear-cache') }}" method="POST">
+            @csrf
+            <button type="submit" class="dashboard-edit-button"
+                style="border: none; cursor: pointer; padding: 10px 16px;">
+                Clear Cache
+            </button>
+        </form>
 
     </div>
 

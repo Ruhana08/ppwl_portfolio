@@ -57,7 +57,7 @@ class ProjectController extends Controller
 
     public function create()
     {
-        return view('posts.projects.create', [
+        return view('projects.create', [
             'categories' => Category::all(),
             'technologies' => Technology::all(),
         ]);
@@ -91,15 +91,8 @@ class ProjectController extends Controller
         $project = Project::create($validated);
         $project->technologies()->attach($technologyIds);
 
-        return redirect()->route('post.projects.create')
+        return redirect()->route('post.projects.index')
             ->with('success', 'Project berhasil ditambahkan.');
-    }
-
-    public function show(Project $project)
-    {
-        $project->load(['images', 'category', 'technologies']);
-
-        return view('projects.show', compact('project'));
     }
 
     public function edit(Project $project)

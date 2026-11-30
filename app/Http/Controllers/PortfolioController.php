@@ -10,9 +10,38 @@ class PortfolioController extends Controller
 {
     public function home()
     {
-        return view('home');
-    }
+        $projects = \Illuminate\Support\Facades\Cache::remember(
+            'home_projects',
+            600,
+            fn () => Project::with(['category', 'technologies'])
+                ->where('status', 'published')
+                ->latest()
+                ->take(3)
+                ->get()
+        );
 
+        $skills = \Illuminate\Support\Facades\Cache::remember(
+            'home_skills',
+            600,
+            fn () => \App\Models\Skill::with('category')
+                ->latest()
+                ->get()
+        );
+
+        $experiences = \Illuminate\Support\Facades\Cache::remember(
+            'home_experiences',
+            600,
+            fn () => \App\Models\Experience::latest('start_date')->get()
+        );
+
+        $educations = \Illuminate\Support\Facades\Cache::remember(
+            'home_educations',
+            600,
+            fn () => \App\Models\Education::latest('start_date')->get()
+        );
+
+        return view('home', compact('projects', 'skills', 'experiences', 'educations'));
+    }
     
     public function projects(Request $request)
     {

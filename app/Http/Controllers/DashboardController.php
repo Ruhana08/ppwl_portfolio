@@ -7,6 +7,8 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Models\Skill;
 use App\Models\Technology;
+use App\Models\Contact;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -29,6 +31,12 @@ class DashboardController extends Controller
             'publishedProjects' => Project::where('status', 'published')->count(),
             'draftProjects' => Project::where('status', 'draft')->count(),
             'skills' => Skill::with('category')->latest()->take(10)->get(),
+
+            'totalMessages' => Contact::count(),
+            'unreadMessages' => Contact::where('is_read', false)->count(),
+
+'cacheExperiences' => Cache::has('home_experiences'),
+'cacheEducations' => Cache::has('home_educations'),
         ]);
     }
 }
