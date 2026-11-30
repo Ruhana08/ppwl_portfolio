@@ -80,6 +80,7 @@ class ProjectController extends Controller
         ]);
 
         $validated['slug'] = Str::slug($validated['name']);
+        $validated['is_featured'] = $request->boolean('is_featured');
 
         if ($request->hasFile('thumbnail')) {
             $validated['thumbnail'] = $request->file('thumbnail')
@@ -123,6 +124,7 @@ class ProjectController extends Controller
         ]);
 
         $validated['slug'] = Str::slug($validated['name']);
+        $validated['is_featured'] = $request->boolean('is_featured');
 
         if ($request->hasFile('thumbnail')) {
             if ($project->thumbnail) {

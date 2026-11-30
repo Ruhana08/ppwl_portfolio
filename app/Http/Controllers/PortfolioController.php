@@ -18,10 +18,9 @@ class PortfolioController extends Controller
             'portfolio.featured',
             600,
             fn () => Project::with(['category', 'technologies'])
-                ->where('status', 'published')
-                ->latest()
-                ->take(3)
-                ->get()
+            ->where('status', 'published')
+            ->where('is_featured', true)
+            ->latest()->take(6)->get()
         );
 
         $skills = Cache::remember(
