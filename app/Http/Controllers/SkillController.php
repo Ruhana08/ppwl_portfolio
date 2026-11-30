@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Skill;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;   
 
 class SkillController extends Controller
 {
@@ -23,7 +24,9 @@ class SkillController extends Controller
 
         $skill->update($validated);
 
+        Cache::forget('portfolio.skills');
+
         return redirect()->route('post.dashboard.index')
-            ->with('success', 'Skill berhasil diperbarui!');
+        ->with('success', 'Skill berhasil diperbarui!');
     }
 }
